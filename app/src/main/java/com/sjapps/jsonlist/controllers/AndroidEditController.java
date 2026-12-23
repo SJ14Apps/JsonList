@@ -4,6 +4,10 @@ import static android.view.View.GONE;
 import static android.view.View.INVISIBLE;
 import static android.view.View.VISIBLE;
 
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
@@ -12,12 +16,18 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.RecyclerView;
+
 import com.sj14apps.jsonlist.core.JsonFunctions;
 import com.sj14apps.jsonlist.core.JsonNode;
 import com.sj14apps.jsonlist.core.ListItem;
 import com.sj14apps.jsonlist.core.controllers.EditController;
 import com.sjapps.jsonlist.MainActivity;
 import com.sjapps.jsonlist.R;
+import com.sjapps.jsonlist.functions;
 import com.sjapps.jsonlist.databinding.ActivityMainBinding;
 import com.sjapps.jsonlist.databinding.AddItemBinding;
 import com.sjapps.jsonlist.databinding.EditItemBinding;
@@ -312,6 +322,134 @@ public class AndroidEditController extends EditController {
                 }
             }
         });
+    }
+
+    public void attachSwipeToDelete(RecyclerView recyclerView) {
+        int bgColor = functions.setColor(activity, R.attr.colorError);
+        int iconColor = functions.setColor(activity, R.attr.colorOnError);
+        int marginPx = functions.dpToPixels(activity, 3);
+        int cornerRadiusPx = functions.dpToPixels(activity, 20);
+        int iconMarginPx = functions.dpToPixels(activity, 20);
+
+        Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        bgPaint.setColor(bgColor);
+
+        Drawable deleteIcon = ContextCompat.getDrawable(activity, R.drawable.ic_delete);
+        if (deleteIcon != null) {
+            deleteIcon = deleteIcon.mutate();
+            deleteIcon.setTint(iconColor);
+        }
+        final Drawable icon = deleteIcon;
+
+        ItemTouchHelper.SimpleCallback callback = new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
+            @Override
+            public int getSwipeDirs(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder viewHolder) {
+                if (activity.adapter == null || !isEditMode)
+                    return 0;
+                int pos = viewHolder.getBindingAdapterPosition();
+                if (pos == RecyclerView.NO_POSITION || !activity.adapter.isDeletable(pos))
+                    return 0;
+                return ItemTouchHelper.LEFT;
+            }
+
+            @Override
+            public boolean onMove(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) {
+                return false;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+                int pos = viewHolder.getBindingAdapterPosition();
+                if (pos == RecyclerView.NO_POSITION)
+                    return;
+                activity.removeItem(pos);
+            }
+
+            @Override
+            public void onChildDraw(@NonNull Canvas c, @NonNull RecyclerView rv,
+                                    @NonNull RecyclerView.ViewHolder viewHolder,
+                                    float dX, float dY, int actionState, boolean isCurrentlyActive) {
+                if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE && dX < 0) {
+                    View itemView = viewHolder.itemView;
+                    float left = Math.max(itemView.getLeft() + marginPx, itemView.getRight() + dX + marginPx);
+                    RectF rect = new RectF(
+                            left,
+                            itemView.getTop() + marginPx,
+                            itemView.getRight() - marginPx,
+                            itemView.getBottom() - marginPx
+                    );
+                    c.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, bgPaint);
+
+                    if (icon != null && -dX > iconMarginPx) {
+                        int iconSize = icon.getIntrinsicHeight();
+                        int iconTop = itemView.getTop() + (itemView.getHeight() - iconSize) / 2;
+                        int iconRight = itemView.getRight() - iconMarginPx;
+                        int iconLeft = iconRight - icon.getIntrinsicWidth();
+                        int iconBottom = iconTop + iconSize;
+
+                        c.save();
+                        c.clipRect(rect);
+                        icon.setBounds(iconLeft, iconTop, iconRight, iconBottom);
+                        icon.draw(c);
+                        c.restore();
+                    }
+                }
+                super.onChildDraw(c, rv, viewHolder, dX, dY, actionState, isCurrentlyActive);
+            }
+        };
+
+        new ItemTouchHelper(callback).attachToRecyclerView(recyclerView);
+    }
+
+    @Override
+    public void removeItem(int position, ListItem item) {
+        if (item == null || item.isSpace() || item.getJsonNode() == null)
+            return;
+
+        if (item.isRootItem() || item.getJsonNode().parent == null) {
+            activity.adapter.notifyItemChanged(position);
+            new MessageDialog().Builder(activity, true)
+                    .setTitle(activity.getString(R.string.deleting_item_not_available))
+                    .show();
+            return;
+        }
+
+        String displayName = item.getName() != null ? item.getName() : item.getValue();
+        if (displayName == null) displayName = "";
+
+        boolean[] deleted = {false};
+
+        BasicDialog deleteDialog = new BasicDialog();
+        deleteDialog.Builder(activity, true)
+                .setTitle(activity.getString(R.string.delete_item))
+                .setMessage(displayName)
+                .setLeftButtonText(activity.getString(R.string.no))
+                .setRightButtonText(activity.getString(R.string.yes))
+                .onButtonClick(() -> {
+                    deleted[0] = true;
+                    deleteDialog.dismiss();
+                    removeItem(item, new RemoveCallBack() {
+                        @Override
+                        public void notAllowed() {
+                            activity.adapter.notifyItemChanged(position);
+                            new MessageDialog().Builder(activity, true)
+                                    .setTitle(activity.getString(R.string.deleting_item_not_available))
+                                    .show();
+                        }
+
+                        @Override
+                        public void update() {
+                            activity.adapter.updateList(activity.data.getCurrentList());
+                            activity.updateFilterList(activity.data.getCurrentList());
+                        }
+                    });
+                })
+                .onDismissListener(d -> {
+                    if (!deleted[0] && activity.adapter != null) {
+                        activity.adapter.notifyItemChanged(position);
+                    }
+                })
+                .show();
     }
 
     private void updateAddDialogFields(AddItemBinding addItemBinding, boolean isArrayParent, ItemType selectedType) {

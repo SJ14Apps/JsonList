@@ -333,6 +333,11 @@ public class ListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return isEditMode;
     }
 
+    public boolean isDeletable(int position) {
+        if (!isEditMode || list == null || position < 0 || position >= getListCount())
+            return false;
+        return !list.get(position).isSpace();
+    }
 
     private void setTextClickable(TextView textView, boolean clickable) {
         textView.setLongClickable(clickable);

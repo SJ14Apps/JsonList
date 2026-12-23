@@ -213,6 +213,7 @@ public class MainActivity extends AppCompatActivity {
         jsonLoader = new AndroidJsonLoader(this);
         searchController = new AndroidSearchController(this);
         editController = new AndroidEditController(this);
+        editController.attachSwipeToDelete(binding.list);
 
         new AndroidDragAndDrop(this, dragAndDropCallback);
 
@@ -1247,6 +1248,11 @@ public class MainActivity extends AppCompatActivity {
         editController.addItem(targetNode);
     }
 
+    public void removeItem(int pos) {
+        if (adapter == null || pos < 0 || pos >= adapter.getList().size())
+            return;
+        editController.removeItem(pos, adapter.getList().get(pos));
+    }
 
     public void DoneEdit(View view) {
         editController.toggleEdit();

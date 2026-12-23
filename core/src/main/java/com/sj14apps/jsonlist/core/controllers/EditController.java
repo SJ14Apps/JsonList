@@ -23,6 +23,7 @@ public abstract class EditController {
 
     protected abstract void addItem();
 
+    protected abstract void removeItem(int position, ListItem item);
 
     protected abstract void toggleEdit();
 
@@ -210,6 +211,33 @@ public abstract class EditController {
         return nextId;
     }
 
+    protected void removeItem(ListItem item, RemoveCallBack callBack) {
+        if (item == null || item.isSpace() || item.getJsonNode() == null) {
+            callBack.notAllowed();
+            return;
+        }
+
+        JsonNode node = item.getJsonNode();
+        if (node.isRoot || node.parent == null || node.parent.children == null) {
+            callBack.notAllowed();
+            return;
+        }
+
+        JsonNode parent = node.parent;
+        if (!parent.children.remove(node)) {
+            callBack.notAllowed();
+            return;
+        }
+
+        // Remove an empty wrapper object inside an array so it doesn't become invisible
+        if (parent.isObject && parent.parent != null && parent.parent.isArray && parent.children.isEmpty()) {
+            parent.parent.children.remove(parent);
+        }
+
+        isEdited = true;
+        callBack.update();
+    }
+
     protected abstract void editAllItemsWithSameKey(String oldName, String name, ListItem item);
 
     public interface ConfirmEditCallBack {
@@ -236,6 +264,11 @@ public abstract class EditController {
         void update();
     }
 
+    public interface RemoveCallBack {
+        void notAllowed();
+
+        void update();
+    }
 
     public interface EditCallBack {
         void rootNotAllowed();

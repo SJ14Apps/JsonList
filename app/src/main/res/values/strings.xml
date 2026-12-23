@@ -105,6 +105,8 @@
     <string name="object_first_item_hint">First item in the new object</string>
     <string name="adding_item_not_available">Adding an item here is not available!</string>
     <string name="type_not_allowed">This item type cannot be added here!</string>
+    <string name="delete_item">Delete item?</string>
+    <string name="deleting_item_not_available">Deleting this item is not available!</string>
     <string name="item_type_value">Value</string>
     <string name="item_type_object">Object</string>
     <string name="item_type_list">List</string>
