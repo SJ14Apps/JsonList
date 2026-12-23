@@ -1239,6 +1239,15 @@ public class MainActivity extends AppCompatActivity {
         editController.editItem(pos, adapter.getList().get(pos));
     }
 
+    public void addItem() {
+        editController.addItem();
+    }
+
+    public void addItem(JsonNode targetNode) {
+        editController.addItem(targetNode);
+    }
+
+
     public void DoneEdit(View view) {
         editController.toggleEdit();
     }

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/typeLL"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="10dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/item_type"
+            android:layout_marginBottom="5dp"
+            android:layout_marginStart="5dp"
+            android:textSize="20sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/outline_background">
+
+            <Spinner
+                android:id="@+id/typeSpinner"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:dropDownWidth="match_parent"
+                android:paddingStart="10dp"
+                android:popupBackground="@drawable/ripple_list" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/objectInArrayHint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/object_first_item_hint"
+        android:textSize="14sp"
+        android:textColor="?colorOnSurfaceVariant"
+        android:layout_marginStart="5dp"
+        android:layout_marginBottom="10dp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/nameLL"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="10dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/item_name"
+            android:layout_marginBottom="5dp"
+            android:layout_marginStart="5dp"
+            android:textSize="20sp" />
+
+        <EditText
+            android:id="@+id/NameTxt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/outline_background"
+            android:paddingVertical="10dp"
+            android:paddingHorizontal="15dp"
+            android:inputType="text"
+            android:imeOptions="actionNext"
+            android:singleLine="true" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/valueLL"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="10dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/item_value"
+            android:layout_marginBottom="5dp"
+            android:layout_marginStart="5dp"
+            android:textSize="20sp" />
+
+        <EditText
+            android:id="@+id/ValueTxt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/outline_background"
+            android:paddingVertical="10dp"
+            android:paddingHorizontal="15dp"
+            android:hint="@string/item_value_hint"
+            android:inputType="textMultiLine"
+            android:maxLines="5" />
+
+    </LinearLayout>
+
+</LinearLayout>

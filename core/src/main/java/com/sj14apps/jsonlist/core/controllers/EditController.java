@@ -3,16 +3,26 @@ package com.sj14apps.jsonlist.core.controllers;
 import com.sj14apps.jsonlist.core.JsonNode;
 import com.sj14apps.jsonlist.core.ListItem;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 public abstract class EditController {
 
+    public enum ItemType {
+        VALUE,
+        OBJECT,
+        ARRAY
+    }
 
     public boolean isEdited;
     public boolean isEditMode;
     public boolean isApplyingChanges;
 
     protected abstract void editItem(int position, ListItem item);
+
+    protected abstract void addItem();
+
 
     protected abstract void toggleEdit();
 
@@ -63,11 +73,169 @@ public abstract class EditController {
         });
     }
 
+    public List<ItemType> getAllowedTypes(JsonNode parentNode) {
+        ArrayList<ItemType> types = new ArrayList<>();
+        if (parentNode == null || (!parentNode.isObject && !parentNode.isArray)) {
+            return types;
+        }
+
+        if (parentNode.isObject || parentNode.children == null || parentNode.children.isEmpty()) {
+            types.add(ItemType.VALUE);
+            types.add(ItemType.OBJECT);
+            types.add(ItemType.ARRAY);
+            return types;
+        }
+
+        boolean hasObject = false;
+        boolean hasArray = false;
+        boolean hasValue = false;
+        for (JsonNode child : parentNode.children) {
+            if (child.isObject) {
+                hasObject = true;
+            } else if (child.isArray) {
+                hasArray = true;
+            } else {
+                hasValue = true;
+            }
+        }
+
+        int typeCount = (hasObject ? 1 : 0) + (hasArray ? 1 : 0) + (hasValue ? 1 : 0);
+        if (typeCount == 1) {
+            if (hasObject) {
+                types.add(ItemType.OBJECT);
+            } else if (hasArray) {
+                types.add(ItemType.ARRAY);
+            } else {
+                types.add(ItemType.VALUE);
+            }
+        } else {
+            types.add(ItemType.VALUE);
+            types.add(ItemType.OBJECT);
+            types.add(ItemType.ARRAY);
+        }
+        return types;
+    }
+
+    protected void addItem(JsonNode parentNode, AddCallBack callBack) {
+        if (parentNode == null || (!parentNode.isObject && !parentNode.isArray)) {
+            callBack.notAllowed();
+            return;
+        }
+
+        if (parentNode.children == null) {
+            parentNode.children = new ArrayList<>();
+        }
+
+        List<ItemType> allowedTypes = getAllowedTypes(parentNode);
+
+        callBack.showAddView(parentNode.isArray, allowedTypes, (type, name, value) -> {
+            if (!allowedTypes.contains(type)) {
+                callBack.typeNotAllowed();
+                return;
+            }
+
+            if (parentNode.isObject) {
+                if (name == null || name.isEmpty()) {
+                    callBack.emptyName();
+                    return;
+                }
+
+                for (JsonNode i : parentNode.children) {
+                    if (name.equals(i.key)) {
+                        callBack.sameNameExist();
+                        return;
+                    }
+                }
+
+                JsonNode newNode = createNode(type, name, value, parentNode, null);
+                parentNode.children.add(newNode);
+            } else {
+                Integer nextId = getNextArrayId(parentNode);
+                if (type == ItemType.OBJECT) {
+                    if (name == null || name.isEmpty()) {
+                        callBack.emptyName();
+                        return;
+                    }
+
+                    JsonNode objectNode = new JsonNode().object();
+                    objectNode.setId(nextId);
+                    objectNode.setParent(parentNode);
+
+                    JsonNode firstChild = createNode(ItemType.VALUE, name, value, objectNode, null);
+                    objectNode.children.add(firstChild);
+                    parentNode.children.add(objectNode);
+                } else {
+                    JsonNode newNode = createNode(type, null, value, parentNode, nextId);
+                    parentNode.children.add(newNode);
+                }
+            }
+
+            isEdited = true;
+            callBack.dismissAddView();
+            callBack.update();
+        });
+    }
+
+    private JsonNode createNode(ItemType type, String name, String value, JsonNode parent, Integer id) {
+        JsonNode node;
+        switch (type) {
+            case OBJECT:
+                node = new JsonNode().object();
+                node.setKey(name);
+                break;
+            case ARRAY:
+                node = new JsonNode().array();
+                node.setKey(name != null ? name : JsonNode.ARRAY_NAME);
+                break;
+            default:
+                node = new JsonNode();
+                node.setKey(name);
+                node.setValue(value != null ? value : "");
+                break;
+        }
+        node.setParent(parent);
+        if (id != null) {
+            node.setId(id);
+        }
+        return node;
+    }
+
+    private int getNextArrayId(JsonNode parentNode) {
+        int nextId = 0;
+        for (JsonNode child : parentNode.children) {
+            if (child.id != null && child.id >= nextId) {
+                nextId = child.id + 1;
+            }
+        }
+        return nextId;
+    }
+
     protected abstract void editAllItemsWithSameKey(String oldName, String name, ListItem item);
 
     public interface ConfirmEditCallBack {
         void onConfirm();
     }
+
+    public interface ConfirmAddCallBack {
+        void onConfirm(ItemType type, String name, String value);
+    }
+
+    public interface AddCallBack {
+        void notAllowed();
+
+        void showAddView(boolean isArrayParent, List<ItemType> allowedTypes, ConfirmAddCallBack callBack);
+
+        void dismissAddView();
+
+        void emptyName();
+
+        void sameNameExist();
+
+        void typeNotAllowed();
+
+        void update();
+    }
+
 
     public interface EditCallBack {
         void rootNotAllowed();
