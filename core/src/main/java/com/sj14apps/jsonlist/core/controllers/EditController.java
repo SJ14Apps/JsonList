@@ -3,6 +3,8 @@ package com.sj14apps.jsonlist.core.controllers;
 import com.sj14apps.jsonlist.core.JsonNode;
 import com.sj14apps.jsonlist.core.ListItem;
 
+import java.util.Objects;
+
 public abstract class EditController {
 
 
@@ -34,7 +36,7 @@ public abstract class EditController {
                 String oldName = item.getName();
 
                 for (JsonNode i : item.getJsonNode().parent.children) {
-                    if (i.key.equals(name) && i != item.getJsonNode()) {
+                    if (i != item.getJsonNode() && Objects.equals(i.key, name)) {
                         callBack.dismissEditView();
                         callBack.sameNameExist();
                         return;
@@ -51,7 +53,7 @@ public abstract class EditController {
 
             if (!item.isArray() && !item.isObject()) {
                 String value = callBack.newValue();
-                if (!item.getValue().equals(value))
+                if (!Objects.equals(item.getValue(), value))
                     isEdited = true;
                 item.getJsonNode().setValue(value);
             }
