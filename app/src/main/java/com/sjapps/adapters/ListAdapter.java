@@ -169,9 +169,11 @@ public class ListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 JsonNode targetObj = list.get(pos).getJsonNode();
                 addHolder.binding.addBtn.setText(R.string.add_to_object);
                 addHolder.binding.addBtn.setOnClickListener(v -> activity.addItem(targetObj));
+                applyObjectAddContainerStyle(addHolder.getView());
             } else {
                 addHolder.binding.addBtn.setText(hasNestedObjects() ? R.string.add_to_list : R.string.add);
                 addHolder.binding.addBtn.setOnClickListener(v -> activity.addItem());
+                resetContainerStyle(addHolder.getView());
             }
             return;
         }
@@ -182,6 +184,7 @@ public class ListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             return;
         }
 
+        applyNestedContainerStyle(holder.itemView, pos, item);
 
         int position = pos;
 
@@ -337,6 +340,88 @@ public class ListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         if (!isEditMode || list == null || position < 0 || position >= getListCount())
             return false;
         return !list.get(position).isSpace();
+    }
+
+    private boolean isNestedObjectItem(ListItem item) {
+        if (item == null || item.isSpace() || item.getJsonNode() == null)
+            return false;
+        JsonNode parent = item.getJsonNode().parent;
+        return parent != null && parent.isObject && parent.parent != null && parent.parent.isArray;
+    }
+
+    private void applyNestedContainerStyle(View itemView, int pos, ListItem item) {
+        if (!isNestedObjectItem(item)) {
+            resetContainerStyle(itemView);
+            return;
+        }
+
+        JsonNode parentObj = item.getJsonNode().parent;
+        boolean isFirst = pos == 0
+                || !isNestedObjectItem(list.get(pos - 1))
+                || list.get(pos - 1).getJsonNode().parent != parentObj;
+
+        boolean nextIsObjectAdd = isEditMode
+                && pos + 1 < list.size()
+                && list.get(pos + 1).isSpace()
+                && list.get(pos + 1).getJsonNode() == parentObj;
+
+        boolean isLast = !nextIsObjectAdd && (
+                pos == list.size() - 1
+                        || list.get(pos + 1).isSpace()
+                        || !isNestedObjectItem(list.get(pos + 1))
+                        || list.get(pos + 1).getJsonNode().parent != parentObj
+        );
+
+        int bgRes;
+        if (isFirst && isLast) {
+            bgRes = R.drawable.nested_container_single;
+        } else if (isFirst) {
+            bgRes = R.drawable.nested_container_top;
+        } else if (isLast) {
+            bgRes = R.drawable.nested_container_bottom;
+        } else {
+            bgRes = R.drawable.nested_container_middle;
+        }
+
+        int marginH = functions.dpToPixels(context, 4);
+        int marginTop = isFirst ? functions.dpToPixels(context, 6) : 0;
+        int marginBottom = isLast ? functions.dpToPixels(context, 6) : 0;
+        int padH = functions.dpToPixels(context, 6);
+        int padTop = isFirst ? functions.dpToPixels(context, 6) : 0;
+        int padBottom = isLast ? functions.dpToPixels(context, 6) : 0;
+
+        itemView.setBackgroundResource(bgRes);
+        itemView.setPadding(padH, padTop, padH, padBottom);
+        RecyclerView.LayoutParams lp = (RecyclerView.LayoutParams) itemView.getLayoutParams();
+        if (lp != null) {
+            lp.setMargins(marginH, marginTop, marginH, marginBottom);
+            itemView.setLayoutParams(lp);
+        }
+    }
+
+    private void applyObjectAddContainerStyle(View itemView) {
+        int marginH = functions.dpToPixels(context, 4);
+        int marginBottom = functions.dpToPixels(context, 6);
+        int padH = functions.dpToPixels(context, 6);
+        int padBottom = functions.dpToPixels(context, 4);
+
+        itemView.setBackgroundResource(R.drawable.nested_container_bottom);
+        itemView.setPadding(padH, 0, padH, padBottom);
+        RecyclerView.LayoutParams lp = (RecyclerView.LayoutParams) itemView.getLayoutParams();
+        if (lp != null) {
+            lp.setMargins(marginH, 0, marginH, marginBottom);
+            itemView.setLayoutParams(lp);
+        }
+    }
+
+    private void resetContainerStyle(View itemView) {
+        itemView.setBackground(null);
+        itemView.setPadding(0, 0, 0, 0);
+        RecyclerView.LayoutParams lp = (RecyclerView.LayoutParams) itemView.getLayoutParams();
+        if (lp != null && (lp.leftMargin != 0 || lp.topMargin != 0 || lp.rightMargin != 0 || lp.bottomMargin != 0)) {
+            lp.setMargins(0, 0, 0, 0);
+            itemView.setLayoutParams(lp);
+        }
     }
 
     private void setTextClickable(TextView textView, boolean clickable) {

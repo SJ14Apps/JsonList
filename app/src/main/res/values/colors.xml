@@ -59,4 +59,5 @@
     <color name="md_theme_dark_primaryInverse">#0053DC</color>
     <color name="seed">#0060F4</color>
     <color name="error">#BA1B1B</color>
+    <color name="nested_container_bg">#F1F2F8</color>
 </resources>
