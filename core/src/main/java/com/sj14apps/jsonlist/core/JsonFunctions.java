@@ -119,7 +119,6 @@ public class JsonFunctions {
 
     static ArrayList<ListItem> getArrayList(ArrayList<JsonNode> list) {
         ArrayList<ListItem> newList = new ArrayList<>();
-        ListItem space = new ListItem().Space();
         for (int i = 0; i < list.size(); i++) {
             if (!list.get(i).isObject) {
                 newList.add(new ListItem(list.get(i)));
@@ -128,6 +127,8 @@ public class JsonFunctions {
             for (JsonNode node : list.get(i).children) {
                 newList.add(new ListItem(node));
             }
+            ListItem space = new ListItem().Space();
+            space.setJsonNode(list.get(i));
             newList.add(space);
         }
         return newList;

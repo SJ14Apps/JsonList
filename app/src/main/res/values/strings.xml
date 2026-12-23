@@ -96,7 +96,27 @@
     <string name="searching">Searching…</string>
 
     <!-- Editing -->
+    <string name="add">Add</string>
+    <string name="add_to_object">Add to object</string>
+    <string name="add_to_list">Add to list</string>
+    <string name="add_item">Add Item</string>
+    <string name="item_type">Item type</string>
+    <string name="item_value_hint">text, number, true/false, null</string>
+    <string name="object_first_item_hint">First item in the new object</string>
+    <string name="adding_item_not_available">Adding an item here is not available!</string>
+    <string name="type_not_allowed">This item type cannot be added here!</string>
+    <string name="delete_item">Delete item?</string>
+    <string name="deleting_item_not_available">Deleting this item is not available!</string>
+    <string name="item_type_value">Value</string>
+    <string name="item_type_object">Object</string>
+    <string name="item_type_list">List</string>
     <string name="editing_in_progress">Editing in progress</string>
+
+    <string-array name="item_types">
+        <item>Value</item>
+        <item>Object</item>
+        <item>List</item>
+    </string-array>
     <string name="item_with_name_already_exists">Item with this name already exists!</string>
     <string name="edit_item">Edit Item</string>
     <string name="editing_root_item_not_available">Editing a root item is not available!</string>

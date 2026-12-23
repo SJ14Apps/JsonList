@@ -36,7 +36,7 @@ public class ListItem {
     }
 
     public boolean isArray() {
-        if (jsonNode == null)
+        if (isSpace || jsonNode == null)
             return false;
         return jsonNode.isArray;
     }
@@ -46,7 +46,7 @@ public class ListItem {
     }
 
     public boolean isObject() {
-        if (jsonNode == null)
+        if (isSpace || jsonNode == null)
             return false;
         return jsonNode.isObject;
     }
