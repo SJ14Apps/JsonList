@@ -341,20 +341,69 @@ public class AndroidEditController extends EditController {
         }
         final Drawable icon = deleteIcon;
 
-        ItemTouchHelper.SimpleCallback callback = new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
+        ItemTouchHelper.SimpleCallback callback = new ItemTouchHelper.SimpleCallback(
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN,
+                ItemTouchHelper.LEFT
+        ) {
+            private boolean didMove = false;
+
             @Override
-            public int getSwipeDirs(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder viewHolder) {
+            public int getMovementFlags(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder viewHolder) {
                 if (activity.adapter == null || !isEditMode)
                     return 0;
                 int pos = viewHolder.getBindingAdapterPosition();
                 if (pos == RecyclerView.NO_POSITION || !activity.adapter.isDeletable(pos))
                     return 0;
-                return ItemTouchHelper.LEFT;
+                return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN, ItemTouchHelper.LEFT);
             }
 
             @Override
             public boolean onMove(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) {
-                return false;
+                if (activity.adapter == null || !isEditMode)
+                    return false;
+
+                int fromPos = viewHolder.getBindingAdapterPosition();
+                int toPos = target.getBindingAdapterPosition();
+                if (fromPos == RecyclerView.NO_POSITION || toPos == RecyclerView.NO_POSITION)
+                    return false;
+                if (!activity.adapter.isDeletable(fromPos) || !activity.adapter.isDeletable(toPos))
+                    return false;
+
+                List<ListItem> list = activity.adapter.getList();
+                ListItem fromItem = list.get(fromPos);
+                ListItem toItem = list.get(toPos);
+
+                if (!moveItem(fromItem.getJsonNode(), toItem.getJsonNode()))
+                    return false;
+
+                list.remove(fromPos);
+                list.add(toPos, fromItem);
+                activity.adapter.notifyItemMoved(fromPos, toPos);
+                didMove = true;
+                return true;
+            }
+
+            @Override
+            public void onSelectedChanged(RecyclerView.ViewHolder viewHolder, int actionState) {
+                super.onSelectedChanged(viewHolder, actionState);
+                if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && viewHolder != null) {
+                    viewHolder.itemView.setAlpha(0.85f);
+                    viewHolder.itemView.setScaleX(1.02f);
+                    viewHolder.itemView.setScaleY(1.02f);
+                }
+            }
+
+            @Override
+            public void clearView(@NonNull RecyclerView rv, @NonNull RecyclerView.ViewHolder viewHolder) {
+                super.clearView(rv, viewHolder);
+                viewHolder.itemView.setAlpha(1f);
+                viewHolder.itemView.setScaleX(1f);
+                viewHolder.itemView.setScaleY(1f);
+                if (didMove && activity.adapter != null) {
+                    didMove = false;
+                    activity.adapter.updateList(activity.data.getCurrentList());
+                    activity.updateFilterList(activity.data.getCurrentList());
+                }
             }
 
             @Override

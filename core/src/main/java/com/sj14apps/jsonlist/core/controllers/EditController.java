@@ -211,6 +211,38 @@ public abstract class EditController {
         return nextId;
     }
 
+    protected boolean moveItem(JsonNode fromNode, JsonNode toNode) {
+        if (fromNode == null || toNode == null) {
+            return false;
+        }
+        if (fromNode == toNode || fromNode.parent == null || fromNode.parent != toNode.parent) {
+            return false;
+        }
+
+        JsonNode parent = fromNode.parent;
+        if (parent.children == null) {
+            return false;
+        }
+
+        int fromIndex = parent.children.indexOf(fromNode);
+        int toIndex = parent.children.indexOf(toNode);
+        if (fromIndex == -1 || toIndex == -1 || fromIndex == toIndex) {
+            return false;
+        }
+
+        parent.children.remove(fromIndex);
+        parent.children.add(toIndex, fromNode);
+
+        if (parent.isArray) {
+            for (int i = 0; i < parent.children.size(); i++) {
+                parent.children.get(i).setId(i);
+            }
+        }
+
+        isEdited = true;
+        return true;
+    }
+
     protected void removeItem(ListItem item, RemoveCallBack callBack) {
         if (item == null || item.isSpace() || item.getJsonNode() == null) {
             callBack.notAllowed();
