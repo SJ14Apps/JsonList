@@ -13,7 +13,6 @@ import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 
-import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.sj14apps.jsonlist.core.JsonData;
 import com.sj14apps.jsonlist.core.SearchItem;
@@ -50,6 +49,7 @@ public class AndroidSearchController extends SearchController {
         super.search(data, string, new SearchEvent() {
             @Override
             public void empty() {
+                activity.binding.searchTxt.setError(null);
                 searchAdapter.setSearchItems(new ArrayList<>());
                 searchAdapter.notifyDataSetChanged();
                 activity.binding.searchingTxt.setVisibility(GONE);
@@ -57,6 +57,7 @@ public class AndroidSearchController extends SearchController {
 
             @Override
             public void startSearch() {
+                activity.binding.searchTxt.setError(null);
                 activity.binding.searchingTxt.setVisibility(VISIBLE);
                 searchAdapter.setSearchItems(new ArrayList<>());
                 searchAdapter.notifyDataSetChanged();
@@ -70,6 +71,16 @@ public class AndroidSearchController extends SearchController {
                     searchAdapter.notifyDataSetChanged();
                 });
             }
+
+            @Override
+            public void error(String message) {
+                activity.runOnUiThread(() -> {
+                    activity.binding.searchingTxt.setVisibility(GONE);
+                    searchAdapter.setSearchItems(new ArrayList<>());
+                    searchAdapter.notifyDataSetChanged();
+                    activity.binding.searchTxt.setError(message);
+                });
+            }
         });
 
     }
@@ -78,18 +89,21 @@ public class AndroidSearchController extends SearchController {
     public void setEvents(JsonData data) {
         ChipGroup searchChipGroup = activity.binding.searchChipGroup;
         searchChipGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            if (!checkedIds.isEmpty()){
-                boolean chip1 = ((Chip) group.getChildAt(0)).isChecked();
-                boolean chip2 = ((Chip) group.getChildAt(1)).isChecked();
+            boolean chipKey = activity.binding.searchChipKey.isChecked();
+            boolean chipValue = activity.binding.searchChipValue.isChecked();
 
-                if (chip1 && chip2)
-                    data.searchMode = 0;
-                else if (chip1)
-                    data.searchMode = 1;
-                else if (chip2)
-                    data.searchMode = 2;
+            if (chipKey && chipValue)
+                data.searchMode = 0;
+            else if (chipKey)
+                data.searchMode = 1;
+            else if (chipValue)
+                data.searchMode = 2;
+            else
+                data.searchMode = 0;
 
-            }else data.searchMode = 0;
+            data.searchCaseSensitive = activity.binding.searchChipCaseSensitive.isChecked();
+            data.searchExactMatch = activity.binding.searchChipExactMatch.isChecked();
+            data.searchRegex = activity.binding.searchChipRegex.isChecked();
 
             if (activity.binding.searchLL.getVisibility() == VISIBLE)
                 search(data,activity.binding.searchTxt.getText().toString());

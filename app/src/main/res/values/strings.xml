@@ -94,6 +94,12 @@
     <!--  Search  -->
     <string name="search">Search</string>
     <string name="searching">Searching…</string>
+    <string name="search_key">key</string>
+    <string name="search_value">value</string>
+    <string name="search_case_sensitive">Aa</string>
+    <string name="search_exact_match">Exact</string>
+    <string name="search_regex">.*</string>
+    <string name="search_invalid_regex">Invalid regex: %s</string>
 
     <!-- Editing -->
     <string name="editing_in_progress">Editing in progress</string>

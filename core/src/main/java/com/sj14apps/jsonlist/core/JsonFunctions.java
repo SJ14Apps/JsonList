@@ -10,7 +10,9 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Set;
+import java.util.regex.PatternSyntaxException;
 
 public class JsonFunctions {
 
@@ -243,34 +245,63 @@ public class JsonFunctions {
         return false;
     }
 
-    public static ArrayList<SearchItem> searchItem(JsonData data, String val) {
+    public static ArrayList<SearchItem> searchItem(JsonData data, String val) throws PatternSyntaxException {
+        return searchItem(data, val, SearchOptions.fromJsonData(data));
+    }
+
+    public static ArrayList<SearchItem> searchItem(JsonData data, String val, SearchOptions options) throws PatternSyntaxException {
+        if (data == null || val == null || val.isEmpty()) {
+            return new ArrayList<>();
+        }
+        SearchOptions effectiveOptions = options != null ? options : SearchOptions.fromJsonData(data);
+        SearchOptions.Matcher matcher = effectiveOptions.createMatcher(val);
+        return searchItem(data, effectiveOptions, matcher);
+    }
+
+    public static ArrayList<SearchItem> searchItem(JsonData data, SearchOptions options, SearchOptions.Matcher matcher) {
         ArrayList<SearchItem> searchItems = new ArrayList<>();
-        JsonNode root = data.getRootNode();
-        searchItem(root.children, searchItems, new Path(), val.toLowerCase(), data.searchMode);
+        if (data == null || data.getRootNode() == null || data.getRootNode().children == null || matcher == null) {
+            return searchItems;
+        }
+        SearchOptions effectiveOptions = options != null ? options : SearchOptions.fromJsonData(data);
+        searchItem(data.getRootNode().children, searchItems, new Path(), effectiveOptions, matcher);
         return searchItems;
     }
 
-    public static void searchItem(ArrayList<JsonNode> nodes, ArrayList<SearchItem> searchItems, Path path, String val, int searchMode){
+    public static void searchItem(ArrayList<JsonNode> nodes, ArrayList<SearchItem> searchItems, Path path, String val, int searchMode) {
+        if (nodes == null || val == null || val.isEmpty()) {
+            return;
+        }
+        SearchOptions options = new SearchOptions(searchMode, false, false, false);
+        SearchOptions.Matcher matcher = options.createMatcher(val);
+        searchItem(nodes, searchItems, path, options, matcher);
+    }
+
+    public static void searchItem(ArrayList<JsonNode> nodes, ArrayList<SearchItem> searchItems, Path path, SearchOptions options, SearchOptions.Matcher matcher) {
+        if (nodes == null) {
+            return;
+        }
         int index = 0;
         for (JsonNode node : nodes) {
             if (Thread.currentThread().isInterrupted()) {
                 return;
             }
 
-            if (searchMode != 2 && node.key != null && node.key.toLowerCase().contains(val))
-                searchItems.add(new SearchItem(node, node.key, path.copy(), index));
+            boolean isSyntheticArrayKey = node.isArray && node.id != null && JsonNode.ARRAY_NAME.equals(node.key);
+            boolean keyMatches = options.searchKeys()
+                    && node.key != null
+                    && !isSyntheticArrayKey
+                    && matcher.matches(node.key);
 
             if (node.isArray || node.isObject) {
+                if (keyMatches) {
+                    searchItems.add(new SearchItem(node, node.key, path.copy(), index));
+                }
+
                 if (node.isObject) {
                     Path newPath = path.copy();
-                    newPath.add(node.key != null ? node.key : String.valueOf(node.id),node.key == null);
-                    searchItem(
-                            node.children,
-                            searchItems,
-                            newPath,
-                            val,
-                            searchMode
-                    );
+                    newPath.add(node.key != null ? node.key : String.valueOf(node.id), node.key == null);
+                    searchItem(node.children, searchItems, newPath, options, matcher);
                     index++;
                     continue;
                 }
@@ -280,27 +311,25 @@ public class JsonFunctions {
                     newPath.add(String.valueOf(node.id), true);
                 }
                 newPath.add(node.key);
-                searchItem(
-                        node.children,
-                        searchItems,
-                        newPath,
-                        val,
-                        searchMode
-                );
+                searchItem(node.children, searchItems, newPath, options, matcher);
                 index++;
                 continue;
             }
 
-            if (searchMode != 1 && node.value.toLowerCase().contains(val))
+            boolean valueMatches = options.searchValues() && node.value != null && matcher.matches(node.value);
+            if (keyMatches || valueMatches) {
+                String displayValue = valueMatches
+                        ? (node.key != null ? node.key + ": " : "") + node.value
+                        : node.key;
                 searchItems.add(new SearchItem(
                         node,
-                        (node.key != null ? node.key + ": " : "") + node.value,
+                        displayValue,
                         path.copy(),
                         index
                 ));
+            }
             index++;
         }
-
     }
 
     public static JsonNode getNodeFromPath(JsonNode rootNode, Path path) {

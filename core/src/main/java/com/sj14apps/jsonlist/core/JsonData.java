@@ -13,6 +13,9 @@ public class JsonData {
 
     int previousPos = -1;
     public int searchMode = 0;
+    public boolean searchCaseSensitive = false;
+    public boolean searchExactMatch = false;
+    public boolean searchRegex = false;
 
     public String getPathAsString() {
         return path.toString();
